@@ -1,6 +1,6 @@
-# .NET 8 Reflection Client Codegen (Flutter + Laravel)
+# .NET 10 Reflection Client Codegen (Flutter + Laravel)
 
-Obviously, when you maintain a `live .NET 8 API` with dozens to hundred of endpoints serving both *iOS/Android* (`Flutter`) and a *web admin* (`Laravel`) times multiple different projects, keeping Rest-API like Postman, Dart models, and PHP/TS contracts synced by hand is boring and error-prone. One renamed field or missing nullable could easily breaks prod without anyone noticed once the project grows big enough (like ours). So I ditched Swagger completely and built a lightweight **C# reflection generator** right inside the API --plus a runtime filter that screams loud if any endpoint lies about its return type.
+Obviously, when you maintain a `live .NET 10 API` with dozens to hundred of endpoints serving both *iOS/Android* (`Flutter`) and a *web admin* (`Laravel`) times multiple different projects, keeping Rest-API like Postman, Dart models, and PHP/TS contracts synced by hand is boring and error-prone. One renamed field or missing nullable could easily breaks prod without anyone noticed once the project grows big enough (like ours). So I ditched Swagger completely and built a lightweight **C# reflection generator** right inside the API --plus a runtime filter that screams loud if any endpoint lies about its return type.
 
 > This is no more than an architecture reference snapshot (don't expect a runnable or maintained template). I will just focus on design decisions and flow patterns. I stripped all identifiers on purpose.
 
@@ -8,13 +8,13 @@ Obviously, when you maintain a `live .NET 8 API` with dozens to hundred of endpo
 
 ## Context & Constraints
 
-- **Multi-client reality**: The `.NET 8` backend serves both `Flutter` (mobile) and `Laravel` (web admin) across `~25,000 active users`. And we have many API accross projects to grow and maintain.
+- **Multi-client reality**: The `.NET 10` backend serves both `Flutter` (mobile) and `Laravel` (web admin), and we have many APIs across projects to grow and maintain.
 - **Team size**: from the entire department, only 2 peoples asigned to this task. `Me` covering BE (DB - API - third party integrations) and critical FE features and wiring (codegen - time tamper - notification - mvp research - splash checks like session and version - and so on), while I leave UI finalization, FE-test, deployment, documentation/policies to the `FE person`. I won't talk about my FE contributions here, focus more on the BE architectural decisions. Quick overview, ~75% of my team know SQL-Server and C# (Mainly VB), so `Procedure Centric` pattern is required in every API I made, so more of us could reach and maintain the product when needed.
 - **What broke before**:
   - **Multi-version mobile apps**: Unlike web, you can't force all mobile users to update on day 1. Any change in a live `API signature` (input or DTO fields) breaks older app builds still out in the wild. Let alone how long it could take to wait the PlayStore AppStore review for even just a tiny critical hotfix. Not to mention, by UX rule, you should not force user too often to update --except it is critical--, because it will drop user retentions which could result into income losses (the whole reason why we allow range of versions for mobile app).
   - **Contract drift**: Updating a `DTO` or `API-input` in C# meant manually updating Postman/Swagger, then telling FE to update Dart models, then telling web to update PHP/TS shapes. You can see right, this is very human-dependent and easy to get some minor mistakes that turned out to be fatal. Tests never 100% guarantee to notice the silent-failures. And when it goes shipped live to users, it could affect the company's branding and integrity. For example, a bug in setting like fontsize or article feature could be minor, compared to a silent bug in authentication flow like login register or resetpass. or just be in the OTP or purchase, which causes direct cost increase to the company.
   - **Maintenance and development schedule**: Manually checking these `API signature`s changes adds mental weight to anyone work on it, corrupt people's brain-context and focus, and adding extra hours to days in the tight schedule that could translate into delay and loss to some potential traffics and time-related momentums, which indirectly translates into company revenue. With no real benefit, instead, it is just even more error prone than any automated approach.
-- **Goal**: Make the `.NET 8` assembly the **single source of truth**. It should be able to fully generate the entire `Dart` and `Laravel/TypeScript` fields at once, with deprecation or new field notes. This will be all win, because it is a 100% mirror of what actually runs in API and will `never drift`. Mainly, foreach connected product to the API, I need to generate the `api_inputs` for call parameters, `api_responses` for DTOs, and `api_calls` for the how I call each endpoint and what headers apply. they are interlinked, and possibly the models are reused accross the frontend codebase for caching and state managements.
+- **Goal**: Make the `.NET 10` assembly the **single source of truth**. It should be able to fully generate the entire `Dart` and `Laravel/TypeScript` fields at once, with deprecation or new field notes. This will be all win, because it is a 100% mirror of what actually runs in API and will `never drift`. Mainly, foreach connected product to the API, I need to generate the `api_inputs` for call parameters, `api_responses` for DTOs, and `api_calls` for the how I call each endpoint and what headers apply. they are interlinked, and possibly the models are reused accross the frontend codebase for caching and state managements.
 
 ---
 
@@ -25,7 +25,7 @@ flowchart LR
     DEV["Dev / FE Engineer (with dev token)"] --> EP_F["GET /dev/gen/flutter/*"]
     DEV --> EP_L["GET /dev/gen/laravel/*"]
 
-    subgraph API[".NET 8 Assembly (Single Source of Truth)"]
+    subgraph API[".NET 10 Assembly (Single Source of Truth)"]
         EP_F --> REF_F
         CTRL["Controllers + DTOs + Attributes"] --> REF_F["Flutter Reflection Engine (Isolated)"]
         CTRL --> REF_L["Laravel Reflection Engine (Isolated Twin)"]
@@ -337,4 +337,4 @@ The dev is done, so we can test the current **real live prod API** when needed. 
 
 ## Repository Layout
 
-- [net8/](net8/) -- Mock pattern and flow of the generator (not maintained, not run-able)
+- [net/](net/) -- Mock pattern and flow of the generator (not maintained, not run-able)
